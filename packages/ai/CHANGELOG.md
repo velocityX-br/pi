@@ -5,11 +5,15 @@
 ### Added
 
 - Added `compat.supportsTemperature` to `openai-completions`, `openai-responses`, `azure-openai-responses`, `google-generative-ai`, `google-vertex`, `mistral-conversations`, and `bedrock-converse-stream` (matching `anthropic-messages`), populated from OpenRouter's `supported_parameters` and OpenAI/Anthropic family rules (which match OpenAI model IDs with provider prefixes such as `openai/` and Bedrock `*.openai.`) so unsupported models omit `temperature` consistently across native and gateway hosts. On the OpenAI Completions and Responses APIs it also accepts `"effort-none"`, which sends `temperature` only when the request's reasoning effort is `none`; the catalog sets it for OpenAI GPT-5.1+ and GPT-6 models, which accept `temperature` only then, and `false` for the first GPT-5 models and o-series models
+- Added HAI Proxy, HAI LiteLLM, and Thalamus OpenAI-compatible providers backed by OpenCode configuration.
+- Added verified model metadata (context window, output limit, reasoning, thinking levels, image input) for model families served by the OpenCode-configured providers, including the GPT-6 family. Non-chat models such as embeddings are no longer listed.
 
 ### Fixed
 
 - Fixed `openai-codex-responses` sending `temperature`, which the ChatGPT Codex backend rejects at every reasoning effort ([#11063](https://github.com/earendil-works/pi/issues/11063))
 - Fixed Azure and Cloudflare AI Gateway OpenAI GPT-5.1 to GPT-6 models sending no reasoning effort with thinking off: they now send `none`, as on OpenAI, so thinking can be turned off and `temperature` is sent
+- Routed HAI Proxy and HAI LiteLLM GPT-5.6/GPT-6 models through the Responses API. Their Chat Completions route rejects function tools combined with `reasoning_effort`.
+- Resolved HAI Proxy and Thalamus configuration keys from the provider auth context, even when OpenCode specifies literal keys. Marked configured reasoning models appropriately.
 
 ## [1.8.0] - 2026-12-03
 

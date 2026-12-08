@@ -28,6 +28,7 @@ import { nvidiaProvider } from "./nvidia.ts";
 import { openaiProvider } from "./openai.ts";
 import { openaiCodexProvider } from "./openai-codex.ts";
 import { opencodeProvider } from "./opencode.ts";
+import { haiLiteLLMProvider, haiProxyProvider, thalamusProvider } from "./opencode-config-provider.ts";
 import { opencodeGoProvider } from "./opencode-go.ts";
 import { openrouterProvider } from "./openrouter.ts";
 import { qwenTokenPlanProvider } from "./qwen-token-plan.ts";
@@ -164,12 +165,15 @@ export function builtinProviders(): Provider[] {
 		opencodeProvider(),
 		opencodeGoProvider(),
 		openrouterProvider(),
+		haiProxyProvider(),
+		haiLiteLLMProvider(),
 		qwenTokenPlanProvider(),
 		qwenTokenPlanCnProvider(),
 		qwenTokenPlanIndividualProvider(),
 		qwenTokenPlanIndividualCnProvider(),
 		radiusProvider(),
 		togetherProvider(),
+		thalamusProvider(),
 		typesafeProvider(),
 		vercelAIGatewayProvider(),
 		xaiProvider(),

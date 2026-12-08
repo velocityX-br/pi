@@ -204,6 +204,13 @@ export interface Provider<TApi extends Api = Api> {
 	readonly refreshModelsAuth?: "credential" | "configured";
 
 	/**
+	 * Dynamic providers only: whether `refreshModels` can run and publish model updates
+	 * even when network access is disabled (`allowNetwork: false`), for example because
+	 * the models are parsed from a local configuration file.
+	 */
+	readonly allowOfflineRefresh?: boolean;
+
+	/**
 	 * Optional provider policy for credential-specific model availability.
 	 * `getModels()` remains the complete synchronous chat catalog; `Models.getAvailable()`
 	 * applies this filter after confirming that provider auth is configured.
@@ -1078,6 +1085,10 @@ export interface CreateProviderOptions<TApi extends Api = Api> {
 	 * publishes it transactionally and drops models of unknown types.
 	 */
 	fetchModels?: (context: RefreshModelsContext) => Promise<readonly ProviderModel<TApi>[]>;
+	/** Whether dynamic model discovery requires provider auth to be configured. */
+	refreshModelsAuth?: "credential" | "configured";
+	/** Allow model refresh during offline/cache-only phase (without allowNetwork check). */
+	allowOfflineRefresh?: boolean;
 	/** Credential-specific chat model availability. See `Provider.filterModels`. */
 	filterModels?: (models: readonly Model<TApi>[], credential: Credential | undefined) => readonly Model<TApi>[];
 	/** Credential-specific availability across every model type. See `Provider.filterAllModels`. */
@@ -1176,6 +1187,8 @@ export function createProvider<TApi extends Api = Api>(input: CreateProviderOpti
 		headers: input.headers,
 		auth: input.auth,
 		getModels: () => chatModels,
+		refreshModelsAuth: input.refreshModelsAuth,
+		allowOfflineRefresh: input.allowOfflineRefresh,
 		getAllModels: () => allModels,
 		refreshModels: fetchModels
 			? async (context) => {
@@ -1191,7 +1204,7 @@ export function createProvider<TApi extends Api = Api>(input: CreateProviderOpti
 							return;
 						}
 					}
-					if (!context.allowNetwork || context.signal.aborted) return;
+					if ((!context.allowNetwork && !input.allowOfflineRefresh) || context.signal.aborted) return;
 					const fetched = await fetchModels(context);
 					if (context.signal.aborted) return;
 					const refreshed = fetched.filter(hasKnownModelType);

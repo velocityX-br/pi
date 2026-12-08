@@ -41,6 +41,20 @@ describe("ModelRuntime auth options", () => {
 		expect((await runtime.getAuth("anthropic"))?.auth.apiKey).toBe("stored-key");
 	});
 
+	it("registers OpenCode-configured providers as dynamic providers outside the pi.dev remote-catalog wrapper", async () => {
+		const runtime = await ModelRuntime.create({
+			credentials: AuthStorage.inMemory(),
+			modelsPath: null,
+			refreshOnCreate: false,
+		});
+
+		for (const providerId of ["hai-proxy", "hai-litellm", "thalamus"]) {
+			const provider = runtime.getProviders().find((entry) => entry.id === providerId);
+			expect(provider?.refreshModelsAuth).toBe("configured");
+			expect(provider?.getModels()).toEqual([]);
+		}
+	});
+
 	it("scopes provider availability reads and records refresh failures", async () => {
 		const base = new InMemoryCredentialStore();
 		const reads: string[] = [];

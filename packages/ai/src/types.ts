@@ -104,6 +104,8 @@ export type KnownProvider =
 	| "nvidia"
 	| "deepseek"
 	| "github-copilot"
+	| "hai-proxy"
+	| "thalamus"
 	| "xai"
 	| "groq"
 	| "cerebras"

@@ -1,0 +1,11 @@
+# Progress
+
+- Inspected the real OpenCode config (masked): top-level `providers` (plural); `openai` = [name, package, settings, models] (3 models), `thalamus` = [name, env, package, settings, models] (8 models); `settings.baseURL`/`settings.apiKey` are literal strings; `env` sits on the provider entry; `models` maps id to `{ name }`. No `options` layer exists.
+- Implemented `opencode-compatible-config.ts` against exactly that shape: reads the standard OpenCode config locations, merges them, resolves `${VAR}` references and the `${VARIABLE}` env-reference form through the AuthContext, reads `settings.baseURL`/`settings.apiKey`/provider `env`, and lists `models`.
+- `opencode-config-provider.ts` builds hai-proxy/thalamus `openai-completions` providers with `refreshModelsAuth: "configured"`, auth checks/resolves against the OpenCode config with `login` fallback prompt.
+- Registered both in `KnownProvider` and `builtinProviders()` (all.ts); `model-runtime.ts` keeps them out of the `withRemoteCatalog` wrapper (only radius, hai-proxy, thalamus are exempt). Added `refreshModelsAuth` to `CreateProviderOptions` in models.ts.
+- Tests separated from real credentials: fixture keys only. `opencode-config-provider.test.ts` (4 tests) and coding-agent `model-runtime-auth-options.test.ts` (12 tests) all pass; models-runtime (46) and the 7-file coding-agent model-runtime suite (181) pass unchanged.
+- Verified end-to-end against the local config through the runtime: hai-proxy lists 3 models, thalamus lists 8, auth resolves from OpenCode config, no key values printed.
+- `biome check` and `tsc` clean on all changed files. `npm run build:offline` (ai) and coding-agent `build:unbundled` + bundle build succeed.
+- Routed HAI Proxy/HAI LiteLLM GPT-5.6/GPT-6 models to `openai-responses` per model; Thalamus and other HAI models stay on `openai-completions`. Added API-selection and mocked `/responses` tool+reasoning regression tests. Verified live through both configured HAI routes: `hai-litellm/gpt-6.1-sol` and `hai-proxy/gpt-5.6-sol` return tool calls.
+- `opencode-config-provider.test.ts` (9 tests), `model-runtime-auth-options.test.ts` (12 tests), and relevant OpenAI Responses tests pass. Full `npm run check` passes. No commit made.

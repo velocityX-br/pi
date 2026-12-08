@@ -94,6 +94,9 @@ import {
 	withVirtualModels,
 } from "./virtual-models.ts";
 
+/** Providers whose model catalogs come from OpenCode config; never overlay pi.dev data. */
+const OPENCODE_CATALOG_PROVIDER_IDS: ReadonlySet<string> = new Set(["hai-proxy", "hai-litellm", "thalamus"]);
+
 interface RegisteredVirtualModel {
 	model: Model<Api>;
 	route: VirtualModelDefinition["route"];
@@ -226,18 +229,22 @@ export class ModelRuntime implements Models {
 				? new FileModelsStore(options.modelsStorePath ?? join(dirname(modelsPath), "models-store.json"))
 				: new InMemoryCodingAgentModelsStore());
 		const builtinModelDataGeneratedAt = builtinProviderCatalog.getBuiltinModelDataGeneratedAt();
-		const providers = builtinProviderCatalog.builtinProviders().map((provider) => {
-			if (provider.id === "radius") return provider;
+		const providers = builtinProviderCatalog.builtinProviders().flatMap((provider) => {
+			if (provider.id === "radius") return [provider];
+			// These providers own their OpenCode-backed dynamic catalogs; never overlay pi.dev data.
+			if (OPENCODE_CATALOG_PROVIDER_IDS.has(provider.id)) return [provider];
 			// OpenRouter narrows the catalog to the models, limits and prices of the user's key.
 			if (provider.id === "openrouter") {
-				return withPersonalizedCatalog(
-					provider,
-					personalizeOpenRouterCatalog,
-					options.catalogBaseUrl,
-					builtinModelDataGeneratedAt,
-				);
+				return [
+					withPersonalizedCatalog(
+						provider,
+						personalizeOpenRouterCatalog,
+						options.catalogBaseUrl,
+						builtinModelDataGeneratedAt,
+					),
+				];
 			}
-			return withRemoteCatalog(provider, options.catalogBaseUrl, builtinModelDataGeneratedAt);
+			return [withRemoteCatalog(provider, options.catalogBaseUrl, builtinModelDataGeneratedAt)];
 		});
 		const runtime = new ModelRuntime(
 			credentials,
